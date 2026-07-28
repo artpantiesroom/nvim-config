@@ -8,6 +8,7 @@ return {
   config = function()
     local dap = require("dap")
     local dapui = require("dapui")
+    local platform = require("core.platform")
 
     dapui.setup()
 
@@ -24,61 +25,74 @@ return {
       dapui.close()
     end
 
-    -- =========================
-    -- PYTHON DEBUGGER
-    -- =========================
+-- =========================
+-- PYTHON DEBUGGER
+-- =========================
 
-   dap.adapters.python = {
-  type = "executable",
-  command = "/usr/bin/python",
-  args = {
-    "-Xfrozen_modules=off",
-    "-m",
-    "debugpy.adapter",
-  },
-  options = {
-    env = {
-      PYDEVD_DISABLE_FILE_VALIDATION = "1",
+if platform.python then
+  dap.adapters.python = {
+    type = "executable",
+    command = platform.python,
+    args = {
+      "-Xfrozen_modules=off",
+      "-m",
+      "debugpy.adapter",
     },
-  },
-}
+    options = {
+      env = {
+        PYDEVD_DISABLE_FILE_VALIDATION = "1",
+      },
+    },
+  }
 
-dap.configurations.python = {
-  {
-    type = "python",
-    request = "launch",
-    name = "Launch current file",
-    program = "${file}",
-    python = "/usr/bin/python",
-  },
-}
-
+  dap.configurations.python = {
+    {
+      type = "python",
+      request = "launch",
+      name = "Launch current file",
+      program = "${file}",
+      python = platform.python,
+    },
+  }
+else
+  vim.schedule(function()
+    vim.notify(
+      "Python не найден: Python DAP отключён",
+      vim.log.levels.WARN
+    )
+  end)
+end
 -- =========================
--- C++ DEBUGGER
+-- C/C++ DEBUGGER
 -- =========================
 
-dap.adapters.lldb = {
-  type = "executable",
-  command = "lldb-dap",
-  name = "lldb",
-}
+if platform.executable("lldb-dap") then
+  dap.adapters.lldb = {
+    type = "executable",
+    command = "lldb-dap",
+    name = "lldb",
+  }
 
-dap.configurations.cpp = {
-  {
-    name = "Launch C++ file",
-    type = "lldb",
-    request = "launch",
-    program = function()
-      return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
-    end,
-    cwd = "${workspaceFolder}",
-    stopOnEntry = false,
-    args = {},
-  },
-}
+  dap.configurations.cpp = {
+    {
+      name = "Launch C++ file",
+      type = "lldb",
+      request = "launch",
+      program = function()
+        return vim.fn.input(
+          "Path to executable: ",
+          vim.fn.getcwd() .. "/",
+          "file"
+        )
+      end,
+      cwd = "${workspaceFolder}",
+      stopOnEntry = false,
+      args = {},
+    },
+  }
 
-dap.configurations.c = dap.configurations.cpp
-
+  dap.configurations.c = dap.configurations.cpp
+end
     -- =========================
     -- KEYBINDS
     -- =========================

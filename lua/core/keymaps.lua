@@ -1,16 +1,48 @@
 local map = vim.keymap.set
+local platform = require("core.platform")
 
--- basics
-map("n", "<leader>e", "<cmd>NvimTreeToggle<cr>")
-map("n", "<leader>t", "<cmd>ToggleTerm<cr>")
+-- Basics
+map("n", "<leader>e", "<cmd>NvimTreeToggle<cr>", {
+  desc = "Toggle file tree",
+})
 
--- telescope
-map("n", "<leader>ff", "<cmd>Telescope find_files<cr>")
-map("n", "<leader>fg", "<cmd>Telescope live_grep<cr>")
-map("n", "<leader>fb", "<cmd>Telescope buffers<cr>")
+map("n", "<leader>t", "<cmd>ToggleTerm<cr>", {
+  desc = "Toggle terminal",
+})
 
-vim.keymap.set("n", "<leader>cc", function()
+-- Telescope
+map("n", "<leader>ff", "<cmd>Telescope find_files<cr>", {
+  desc = "Find files",
+})
+
+map("n", "<leader>fg", "<cmd>Telescope live_grep<cr>", {
+  desc = "Search text",
+})
+
+map("n", "<leader>fb", "<cmd>Telescope buffers<cr>", {
+  desc = "Open buffers",
+})
+
+-- Codex CLI
+map("n", "<leader>cc", function()
+  if not platform.executable("codex") then
+    vim.notify(
+      "Codex CLI не найден в PATH",
+      vim.log.levels.WARN
+    )
+    return
+  end
+
   vim.cmd("botright vnew")
-  vim.cmd("vertical resize 50")
+
+  -- На маленьком экране Termux горизонтальное окно удобнее.
+  if platform.is_termux then
+    vim.cmd("resize 12")
+  else
+    vim.cmd("vertical resize 50")
+  end
+
   vim.cmd("terminal codex")
-end, { desc = "Open Codex CLI" })
+end, {
+  desc = "Open Codex CLI",
+})
